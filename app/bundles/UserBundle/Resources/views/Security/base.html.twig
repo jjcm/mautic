@@ -11,6 +11,7 @@
     {{ importmap('app') }}
     {{ outputSystemStylesheets() }}
     {% set includeEditor = false %}
+    {% set deferScripts = true %}
     {{- include('@MauticCore/Default/script.html.twig') -}}
     {{ outputHeadDeclarations() }}
 </head>

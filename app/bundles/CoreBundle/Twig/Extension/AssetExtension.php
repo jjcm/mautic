@@ -71,11 +71,11 @@ final class AssetExtension extends AbstractExtension
     /**
      * @param bool $includeEditor
      */
-    public function outputSystemScripts($includeEditor = false): string
+    public function outputSystemScripts($includeEditor = false, bool $defer = false): string
     {
         ob_start();
 
-        $this->assetsHelper->outputSystemScripts($includeEditor);
+        $this->assetsHelper->outputSystemScripts($includeEditor, $defer);
 
         return ob_get_clean();
     }

@@ -416,8 +416,12 @@ final class AssetsHelper
 
     /**
      * @param bool|false $includeEditor
+     * @param bool       $defer         When true, system scripts are emitted with the defer
+     *                                  attribute so they do not render-block the page. Only safe
+     *                                  on pages whose inline scripts do not use the app globals
+     *                                  at parse time (e.g. public entry pages).
      */
-    public function outputSystemScripts($includeEditor = false): void
+    public function outputSystemScripts($includeEditor = false, bool $defer = false): void
     {
         $assets = $this->assetHelper->getAssets();
 
@@ -427,7 +431,7 @@ final class AssetsHelper
 
         if (isset($assets['js'])) {
             foreach ($assets['js'] as $url) {
-                echo '<script src="'.$this->getUrl($url).'" data-source="mautic"></script>'."\n";
+                echo '<script src="'.$this->getUrl($url).'"'.($defer ? ' defer' : '').' data-source="mautic"></script>'."\n";
             }
         }
 
@@ -444,7 +448,14 @@ final class AssetsHelper
                 $builderName = 'legacy';
             }
 
-            echo '<script>Mautic.getActiveBuilderName = function() { return \''.$builderName.'\'; }</script>'."\n";
+            $declaration = 'Mautic.getActiveBuilderName = function() { return \''.$builderName.'\'; }';
+            if ($defer) {
+                // With deferred system scripts the app global does not exist yet at parse
+                // time, so attach the declaration once the deferred scripts have executed.
+                $declaration = 'document.addEventListener(\'DOMContentLoaded\', function() { '.$declaration.' });';
+            }
+
+            echo '<script>'.$declaration.'</script>'."\n";
         }
     }
 

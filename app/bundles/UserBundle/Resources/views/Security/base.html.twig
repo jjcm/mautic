@@ -8,9 +8,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
     <link rel="icon" type="image/x-icon" href="{{ getOverridableUrl('images/favicon.ico') }}" />
     <link rel="apple-touch-icon" href="{{ getOverridableUrl('images/apple-touch-icon.png') }}" />
-    {{ importmap('app') }}
+    {# Inline the above-the-fold rules (generated from the shared stylesheets for this
+       layout) so first paint does not wait on the large shared stylesheet, then load
+       the full stylesheet asynchronously. #}
+    <style>{{ source('@MauticUser/Security/critical.css') }}</style>
+    <link rel="stylesheet" href="{{ asset('css/app.scss') }}" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="{{ asset('css/app.scss') }}"></noscript>
     {{ outputSystemStylesheets() }}
     {% set includeEditor = false %}
+    {% set deferScripts = true %}
     {{- include('@MauticCore/Default/script.html.twig') -}}
     {{ outputHeadDeclarations() }}
 </head>

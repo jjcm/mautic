@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace MauticPlugin\GrapesJsBuilderBundle\Tests\Unit\EventSubscriber;
 
 use Mautic\CoreBundle\Event\CustomAssetsEvent;
+use Mautic\CoreBundle\Helper\UserHelper;
 use Mautic\InstallBundle\Install\InstallService;
+use Mautic\UserBundle\Entity\User;
 use MauticPlugin\GrapesJsBuilderBundle\EventSubscriber\AssetsSubscriber;
 use MauticPlugin\GrapesJsBuilderBundle\Integration\Config;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -63,6 +65,16 @@ final class AssetsSubscriberTest extends TestCase
         $this->assetsEvent->expects($this->never())->method('addScript');
 
         $this->makeSubscriber($config, path: '/api/contacts')->injectAssets($this->assetsEvent);
+    }
+
+    public function testInjectAssetsSkipsForSignedOutVisitors(): void
+    {
+        $config = $this->createMock(Config::class);
+        $config->expects($this->never())->method('isPublished');
+        $this->assetsEvent->expects($this->never())->method('addScript');
+        $this->assetsEvent->expects($this->never())->method('addStylesheet');
+
+        $this->makeSubscriber($config, authenticated: false)->injectAssets($this->assetsEvent);
     }
 
     public function testInjectAssetsSkipsWhenPluginNotPublished(): void
@@ -137,7 +149,7 @@ final class AssetsSubscriberTest extends TestCase
         $this->touchAsset($jsFile);
         $this->touchAsset($cssFile);
 
-        $this->assetsEvent->expects($this->once())->method('addScript')->with(self::ASSET_SUBDIR.'/'.$jsFile);
+        $this->assetsEvent->expects($this->once())->method('addScript')->with(self::ASSET_SUBDIR.'/'.$jsFile, 'head', true);
         $this->assetsEvent->expects($this->once())->method('addStylesheet')->with(self::ASSET_SUBDIR.'/'.$cssFile);
 
         $this->makeSubscriberPublished()->injectAssets($this->assetsEvent);
@@ -181,6 +193,7 @@ final class AssetsSubscriberTest extends TestCase
         ?Config $config = null,
         bool $installed = true,
         string $path = '/s/emails',
+        bool $authenticated = true,
     ): AssetsSubscriber {
         $installer = $this->createStub(InstallService::class);
         $installer->method('checkIfInstalled')->willReturn($installed);
@@ -191,12 +204,16 @@ final class AssetsSubscriberTest extends TestCase
         $requestStack = $this->createStub(RequestStack::class);
         $requestStack->method('getCurrentRequest')->willReturn($request);
 
+        $userHelper = $this->createStub(UserHelper::class);
+        $userHelper->method('getUser')->willReturn($authenticated ? new User() : null);
+
         return new AssetsSubscriber(
             $config ?? $this->createStub(Config::class),
             $installer,
             $requestStack,
             $this->projectDir,
             $this->createStub(LoggerInterface::class),
+            $userHelper,
         );
     }
 

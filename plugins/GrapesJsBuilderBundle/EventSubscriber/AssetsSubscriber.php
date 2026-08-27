@@ -6,6 +6,7 @@ namespace MauticPlugin\GrapesJsBuilderBundle\EventSubscriber;
 
 use Mautic\CoreBundle\CoreEvents;
 use Mautic\CoreBundle\Event\CustomAssetsEvent;
+use Mautic\CoreBundle\Helper\UserHelper;
 use Mautic\InstallBundle\Install\InstallService;
 use MauticPlugin\GrapesJsBuilderBundle\Integration\Config;
 use Psr\Log\LoggerInterface;
@@ -22,6 +23,7 @@ final readonly class AssetsSubscriber implements EventSubscriberInterface
         private RequestStack $requestStack,
         private string $projectDir,
         private LoggerInterface $logger,
+        private UserHelper $userHelper,
     ) {
     }
 
@@ -38,6 +40,12 @@ final readonly class AssetsSubscriber implements EventSubscriberInterface
             return;
         }
 
+        // Signed-out visitors (login and other public pages) can never open the
+        // builder, so do not make them download its assets.
+        if (null === $this->userHelper->getUser($nullIfGuest = true)) {
+            return;
+        }
+
         if (!$this->config->isPublished()) {
             return;
         }
@@ -50,7 +58,9 @@ final readonly class AssetsSubscriber implements EventSubscriberInterface
         }
 
         if ($js = $this->resolveAsset('builder.js')) {
-            $assetsEvent->addScript(self::ASSET_DIR.'/'.$js);
+            // Load async: the builder bundle is only exercised once a builder view is
+            // opened, so it must not render-block every administration page.
+            $assetsEvent->addScript(self::ASSET_DIR.'/'.$js, 'head', true);
         }
         if ($css = $this->resolveAsset('builder.css')) {
             $assetsEvent->addStylesheet(self::ASSET_DIR.'/'.$css);

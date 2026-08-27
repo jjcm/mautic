@@ -71,7 +71,8 @@
     "vimeo-froogaloop2": "^0.1.1"
   },
   "scripts": {
-    "build": "webpack --mode production  --config webpack.config.js",
+    "build": "webpack --mode production  --config webpack.config.js && node build/precompress.js",
+    "precompress": "node build/precompress.js",
     "postinstall": "npm run build"
   }
 }

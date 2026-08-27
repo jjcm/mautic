@@ -6,6 +6,7 @@ namespace MauticPlugin\GrapesJsBuilderBundle\EventSubscriber;
 
 use Mautic\CoreBundle\CoreEvents;
 use Mautic\CoreBundle\Event\CustomAssetsEvent;
+use Mautic\CoreBundle\Helper\UserHelper;
 use Mautic\InstallBundle\Install\InstallService;
 use MauticPlugin\GrapesJsBuilderBundle\Integration\Config;
 use Psr\Log\LoggerInterface;
@@ -22,6 +23,7 @@ final readonly class AssetsSubscriber implements EventSubscriberInterface
         private RequestStack $requestStack,
         private string $projectDir,
         private LoggerInterface $logger,
+        private UserHelper $userHelper,
     ) {
     }
 
@@ -35,6 +37,12 @@ final readonly class AssetsSubscriber implements EventSubscriberInterface
     public function injectAssets(CustomAssetsEvent $assetsEvent): void
     {
         if (!$this->installer->checkIfInstalled() || !$this->isMauticAdministrationPage()) {
+            return;
+        }
+
+        // Signed-out visitors (login and other public pages) can never open the
+        // builder, so do not make them download its assets.
+        if (null === $this->userHelper->getUser($nullIfGuest = true)) {
             return;
         }
 
